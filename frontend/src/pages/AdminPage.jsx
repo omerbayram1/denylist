@@ -36,7 +36,7 @@ const AdminPage = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPlayer, setSelectedPlayer] = useState(null);
-  const [giftForm, setGiftForm] = useState({ gold: 0, diamonds: 0, shipType: '' });
+  const [giftForm, setGiftForm] = useState({ gold: 0, diamonds: 0, shipType: 'none' });
 
   useEffect(() => {
     loadData();
@@ -70,10 +70,10 @@ const AdminPage = () => {
         selectedPlayer.player_id,
         giftForm.gold,
         giftForm.diamonds,
-        giftForm.shipType || null
+        giftForm.shipType !== 'none' ? giftForm.shipType : null
       );
       toast.success(language === 'tr' ? 'Hediye gönderildi!' : 'Gift sent!');
-      setGiftForm({ gold: 0, diamonds: 0, shipType: '' });
+      setGiftForm({ gold: 0, diamonds: 0, shipType: 'none' });
       loadData();
     } catch (error) {
       toast.error(error);
@@ -255,7 +255,7 @@ const AdminPage = () => {
                   <SelectValue placeholder={language === 'tr' ? 'Gemi seç...' : 'Select ship...'} />
                 </SelectTrigger>
                 <SelectContent className="bg-slate-900 border-slate-800">
-                  <SelectItem value="">-</SelectItem>
+                  <SelectItem value="none">-</SelectItem>
                   {Object.entries(shipTypes).map(([key, ship]) => (
                     <SelectItem key={key} value={key}>
                       {language === 'tr' ? ship.name_tr : ship.name_en}
