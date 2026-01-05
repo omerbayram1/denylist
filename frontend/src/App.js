@@ -64,16 +64,8 @@ const AdminRoute = ({ children }) => {
   return children;
 };
 
-// App Router with session_id detection
+// App Router
 function AppRouter() {
-  const location = useLocation();
-  
-  // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
-  // Check URL fragment for session_id SYNCHRONOUSLY before any route renders
-  if (location.hash?.includes('session_id=')) {
-    return <AuthCallback />;
-  }
-
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
