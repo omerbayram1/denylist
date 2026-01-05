@@ -11,7 +11,8 @@ import {
   Ship,
   Anchor,
   Users,
-  Package
+  Package,
+  Diamond
 } from 'lucide-react';
 
 const Dashboard = () => {
@@ -55,6 +56,14 @@ const Dashboard = () => {
                 <span className="text-2xl font-bold text-amber-500">{player.gold}</span>
               </div>
               <span className="text-xs text-slate-500 uppercase tracking-wider">{t('gold')}</span>
+            </div>
+            
+            <div className="stat-panel" data-testid="diamonds-display">
+              <div className="flex items-center gap-2">
+                <Diamond className="w-6 h-6 text-cyan-500" />
+                <span className="text-2xl font-bold text-cyan-500">{player.diamonds}</span>
+              </div>
+              <span className="text-xs text-slate-500 uppercase tracking-wider">{t('diamonds')}</span>
             </div>
             
             <div className="stat-panel" data-testid="reputation-display">
