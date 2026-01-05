@@ -3,7 +3,13 @@ import { useGame } from '../contexts/GameContext';
 import { useTranslation } from '../i18n/translations';
 import GameLayout from '../components/layout/GameLayout';
 import { Button } from '../components/ui/button';
-import { Progress } from '../components/ui/progress';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '../components/ui/dialog';
 import { toast } from 'sonner';
 import { 
   Ship, 
@@ -12,15 +18,24 @@ import {
   Target, 
   Wrench,
   Coins,
+  Diamond,
   Package,
-  ArrowUp
+  ArrowUp,
+  Check,
+  Lock,
+  Zap,
+  Sparkles
 } from 'lucide-react';
 
 const ShipPage = () => {
-  const { player, upgradeShip, repairShip, language } = useGame();
+  const { player, shipTypes, upgradeShip, repairShip, instantRepair, buyShip, selectShip, language } = useGame();
   const { t } = useTranslation(language);
   const [upgrading, setUpgrading] = useState(null);
   const [repairing, setRepairing] = useState(false);
+  const [instantRepairing, setInstantRepairing] = useState(false);
+  const [buying, setBuying] = useState(null);
+  const [selecting, setSelecting] = useState(null);
+  const [shopOpen, setShopOpen] = useState(false);
 
   if (!player) {
     return (
@@ -47,8 +62,8 @@ const ShipPage = () => {
   const handleRepair = async () => {
     setRepairing(true);
     try {
-      await repairShip();
-      toast.success(language === 'tr' ? 'Gemi tamir edildi!' : 'Ship repaired!');
+      const result = await repairShip();
+      toast.success(language === 'tr' ? `Gemi tamir edildi! (${result.repair_cost} altın, ${result.wood_cost} kereste)` : `Ship repaired! (${result.repair_cost} gold, ${result.wood_cost} wood)`);
     } catch (error) {
       toast.error(error);
     } finally {
@@ -56,9 +71,46 @@ const ShipPage = () => {
     }
   };
 
+  const handleInstantRepair = async () => {
+    setInstantRepairing(true);
+    try {
+      await instantRepair();
+      toast.success(language === 'tr' ? 'Gemi anında tamir edildi!' : 'Ship instantly repaired!');
+    } catch (error) {
+      toast.error(error);
+    } finally {
+      setInstantRepairing(false);
+    }
+  };
+
+  const handleBuyShip = async (shipType, currency) => {
+    setBuying(shipType);
+    try {
+      await buyShip(shipType, currency);
+      toast.success(language === 'tr' ? 'Gemi satın alındı!' : 'Ship purchased!');
+    } catch (error) {
+      toast.error(error);
+    } finally {
+      setBuying(null);
+    }
+  };
+
+  const handleSelectShip = async (shipType) => {
+    setSelecting(shipType);
+    try {
+      await selectShip(shipType);
+      toast.success(language === 'tr' ? 'Gemi seçildi!' : 'Ship selected!');
+    } catch (error) {
+      toast.error(error);
+    } finally {
+      setSelecting(null);
+    }
+  };
+
   const hullProgress = (player.ship.hull / player.ship.max_hull) * 100;
   const cargoUsed = Object.values(player.inventory).reduce((a, b) => a + b, 0);
   const cargoProgress = (cargoUsed / player.ship.cargo_capacity) * 100;
+  const needsRepair = player.ship.hull < player.ship.max_hull;
 
   const upgradeCosts = {
     hull: { gold: 500, wood: 30, iron: 20 },
@@ -70,14 +122,127 @@ const ShipPage = () => {
     <GameLayout>
       <div className="space-y-8" data-testid="ship-page">
         {/* Header */}
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-xl bg-amber-500/10 flex items-center justify-center">
-            <Ship className="w-10 h-10 text-amber-500" />
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-xl bg-amber-500/10 flex items-center justify-center">
+              <Ship className="w-10 h-10 text-amber-500" />
+            </div>
+            <div>
+              <h1 className="font-cinzel text-3xl font-bold text-white">{player.ship.name}</h1>
+              <p className="text-slate-400">{t(`shipTypes.${player.ship.ship_type}`) || player.ship.ship_type}</p>
+            </div>
           </div>
-          <div>
-            <h1 className="font-cinzel text-3xl font-bold text-white">{player.ship.name}</h1>
-            <p className="text-slate-400">{t('ship')}</p>
-          </div>
+          
+          <Dialog open={shopOpen} onOpenChange={setShopOpen}>
+            <DialogTrigger asChild>
+              <Button className="btn-pirate" data-testid="ship-shop-btn">
+                <Sparkles className="w-5 h-5 mr-2" />
+                {t('buyShip')}
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="bg-slate-900 border-slate-800 max-w-4xl max-h-[80vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle className="font-cinzel text-2xl text-white">{t('availableShips')}</DialogTitle>
+              </DialogHeader>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                {Object.entries(shipTypes).map(([key, ship]) => {
+                  const owned = player.owned_ships?.includes(key);
+                  const isCurrentShip = player.ship.ship_type === key;
+                  const canBuyGold = ship.price_gold > 0 && player.gold >= ship.price_gold;
+                  const canBuyDiamond = ship.price_diamond > 0 && player.diamonds >= ship.price_diamond;
+                  
+                  return (
+                    <div 
+                      key={key}
+                      className={`p-4 rounded-xl border transition-all ${
+                        owned ? 'bg-emerald-500/10 border-emerald-500/30' :
+                        ship.is_legendary ? 'bg-amber-500/10 border-amber-500/30' :
+                        ship.is_premium ? 'bg-purple-500/10 border-purple-500/30' :
+                        'bg-slate-950 border-slate-800'
+                      }`}
+                      data-testid={`ship-${key}`}
+                    >
+                      <div className="flex items-center justify-between mb-3">
+                        <div>
+                          <h3 className="font-cinzel text-lg font-semibold text-white">
+                            {language === 'tr' ? ship.name_tr : ship.name_en}
+                          </h3>
+                          <div className="flex gap-2 mt-1">
+                            {ship.is_legendary && (
+                              <span className="px-2 py-0.5 bg-amber-500/20 text-amber-400 text-xs rounded">LEGENDARY</span>
+                            )}
+                            {ship.is_premium && !ship.is_legendary && (
+                              <span className="px-2 py-0.5 bg-purple-500/20 text-purple-400 text-xs rounded">PREMIUM</span>
+                            )}
+                            {owned && (
+                              <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-xs rounded flex items-center gap-1">
+                                <Check className="w-3 h-3" /> {language === 'tr' ? 'Sahip' : 'Owned'}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <Ship className={`w-10 h-10 ${ship.is_legendary ? 'text-amber-500' : ship.is_premium ? 'text-purple-500' : 'text-slate-400'}`} />
+                      </div>
+                      
+                      <div className="grid grid-cols-3 gap-2 text-sm mb-4">
+                        <div className="text-center p-2 bg-slate-900/50 rounded">
+                          <p className="text-slate-500">{t('hull')}</p>
+                          <p className="text-white font-bold">{ship.max_hull}</p>
+                        </div>
+                        <div className="text-center p-2 bg-slate-900/50 rounded">
+                          <p className="text-slate-500">{t('cannons')}</p>
+                          <p className="text-white font-bold">{ship.cannons}</p>
+                        </div>
+                        <div className="text-center p-2 bg-slate-900/50 rounded">
+                          <p className="text-slate-500">{t('speed')}</p>
+                          <p className="text-white font-bold">{ship.speed}</p>
+                        </div>
+                      </div>
+                      
+                      {owned ? (
+                        <Button
+                          onClick={() => handleSelectShip(key)}
+                          disabled={isCurrentShip || selecting === key}
+                          className={isCurrentShip ? 'w-full bg-emerald-600' : 'w-full btn-secondary'}
+                          data-testid={`select-${key}`}
+                        >
+                          {isCurrentShip ? (
+                            <><Check className="w-4 h-4 mr-2" /> {language === 'tr' ? 'Aktif' : 'Active'}</>
+                          ) : selecting === key ? '...' : t('selectShip')}
+                        </Button>
+                      ) : (
+                        <div className="flex gap-2">
+                          {ship.price_gold > 0 && (
+                            <Button
+                              onClick={() => handleBuyShip(key, 'gold')}
+                              disabled={!canBuyGold || buying === key}
+                              className={`flex-1 ${canBuyGold ? 'bg-amber-600 hover:bg-amber-500' : 'bg-slate-700'}`}
+                              data-testid={`buy-gold-${key}`}
+                            >
+                              <Coins className="w-4 h-4 mr-1" />
+                              {ship.price_gold}
+                            </Button>
+                          )}
+                          {ship.price_diamond > 0 && (
+                            <Button
+                              onClick={() => handleBuyShip(key, 'diamond')}
+                              disabled={!canBuyDiamond || buying === key}
+                              className={`flex-1 ${canBuyDiamond ? 'bg-cyan-600 hover:bg-cyan-500' : 'bg-slate-700'}`}
+                              data-testid={`buy-diamond-${key}`}
+                            >
+                              <Diamond className="w-4 h-4 mr-1" />
+                              {ship.price_diamond}
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
 
         {/* Ship Visualization */}
@@ -111,16 +276,27 @@ const ShipPage = () => {
                 </div>
               </div>
               
-              {player.ship.hull < player.ship.max_hull && (
-                <Button
-                  onClick={handleRepair}
-                  disabled={repairing}
-                  className="btn-secondary w-full"
-                  data-testid="repair-ship-btn"
-                >
-                  <Wrench className="w-4 h-4 mr-2" />
-                  {repairing ? '...' : t('repair')}
-                </Button>
+              {needsRepair && (
+                <div className="flex gap-2">
+                  <Button
+                    onClick={handleRepair}
+                    disabled={repairing}
+                    className="btn-secondary flex-1"
+                    data-testid="repair-ship-btn"
+                  >
+                    <Wrench className="w-4 h-4 mr-2" />
+                    {repairing ? '...' : t('repair')}
+                  </Button>
+                  <Button
+                    onClick={handleInstantRepair}
+                    disabled={instantRepairing || player.diamonds < 5}
+                    className="bg-cyan-600 hover:bg-cyan-500 text-white"
+                    data-testid="instant-repair-btn"
+                  >
+                    <Zap className="w-4 h-4 mr-1" />
+                    <Diamond className="w-4 h-4 mr-1" />5
+                  </Button>
+                </div>
               )}
             </div>
 
@@ -145,6 +321,40 @@ const ShipPage = () => {
             </div>
           </div>
         </div>
+
+        {/* Owned Ships */}
+        {player.owned_ships?.length > 1 && (
+          <div className="card-game">
+            <h2 className="font-cinzel text-xl font-semibold text-white mb-4">{t('ownedShips')}</h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {player.owned_ships.map((shipType) => {
+                const ship = shipTypes[shipType];
+                if (!ship) return null;
+                const isActive = player.ship.ship_type === shipType;
+                
+                return (
+                  <button
+                    key={shipType}
+                    onClick={() => !isActive && handleSelectShip(shipType)}
+                    disabled={isActive || selecting === shipType}
+                    className={`p-4 rounded-xl border text-left transition-all ${
+                      isActive ? 'bg-amber-500/10 border-amber-500/50' : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+                    }`}
+                    data-testid={`owned-ship-${shipType}`}
+                  >
+                    <Ship className={`w-8 h-8 mb-2 ${isActive ? 'text-amber-500' : 'text-slate-400'}`} />
+                    <p className="font-semibold text-white text-sm">
+                      {language === 'tr' ? ship.name_tr : ship.name_en}
+                    </p>
+                    {isActive && (
+                      <span className="text-xs text-amber-500">{language === 'tr' ? 'Aktif' : 'Active'}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Stats & Upgrades */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
