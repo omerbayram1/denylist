@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useGame } from '../contexts/GameContext';
 import { useTranslation } from '../i18n/translations';
 import { Button } from '../components/ui/button';
-import { Anchor, Sword, Ship, Users, Crown, Globe } from 'lucide-react';
+import { Anchor, Sword, Ship, Users, Crown, Globe, Sparkles } from 'lucide-react';
 
 const LandingPage = () => {
   const navigate = useNavigate();
@@ -17,12 +17,6 @@ const LandingPage = () => {
     }
     setIsAnimated(true);
   }, [user, loading, navigate]);
-
-  // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
-  const handleLogin = () => {
-    const redirectUrl = window.location.origin + '/dashboard';
-    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
-  };
 
   const toggleLanguage = () => {
     const newLang = language === 'tr' ? 'en' : 'tr';
@@ -68,12 +62,26 @@ const LandingPage = () => {
             <Globe className="w-4 h-4 text-slate-400" />
             <span className="text-sm text-slate-300 uppercase">{language}</span>
           </button>
+          
+          <Link to="/login">
+            <Button className="btn-secondary" data-testid="login-btn">
+              {t('login')}
+            </Button>
+          </Link>
         </div>
       </header>
 
       {/* Hero Section */}
       <main className="relative z-10 flex flex-col items-center justify-center min-h-[80vh] px-6 text-center">
         <div className={`transition-all duration-1000 ${isAnimated ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+          {/* Badge */}
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-amber-500/10 border border-amber-500/30 rounded-full mb-6">
+            <Sparkles className="w-4 h-4 text-amber-500" />
+            <span className="text-sm text-amber-400">
+              {language === 'tr' ? '3D Savaş Sistemi ile Yenilendi!' : 'Now with 3D Battle System!'}
+            </span>
+          </div>
+          
           {/* Title */}
           <h1 className="font-cinzel text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter text-white mb-6">
             <span className="text-gold-gradient">{t('heroTitle')}</span>
@@ -84,15 +92,18 @@ const LandingPage = () => {
             {t('heroSubtitle')}
           </p>
           
-          {/* CTA Button */}
-          <Button
-            onClick={handleLogin}
-            className="btn-pirate text-lg md:text-xl px-12 py-6"
-            data-testid="start-adventure-btn"
-          >
-            <Ship className="w-6 h-6 mr-3" />
-            {t('startAdventure')}
-          </Button>
+          {/* CTA Buttons */}
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Link to="/login">
+              <Button
+                className="btn-pirate text-lg md:text-xl px-12 py-6"
+                data-testid="start-adventure-btn"
+              >
+                <Ship className="w-6 h-6 mr-3" />
+                {t('startAdventure')}
+              </Button>
+            </Link>
+          </div>
         </div>
 
         {/* Animated Ship */}
@@ -121,8 +132,8 @@ const LandingPage = () => {
             </p>
           </div>
 
-          {/* Feature 2 */}
-          <div className="card-game group" data-testid="feature-battle">
+          {/* Feature 2 - 3D Battle */}
+          <div className="card-game group border-red-500/30" data-testid="feature-battle">
             <div className="w-14 h-14 rounded-xl bg-red-500/10 flex items-center justify-center mb-4 group-hover:bg-red-500/20 transition-colors">
               <Sword className="w-7 h-7 text-red-500" />
             </div>
@@ -132,6 +143,7 @@ const LandingPage = () => {
             <p className="text-slate-400 text-sm leading-relaxed">
               {t('featureBattleDesc')}
             </p>
+            <span className="inline-block mt-2 px-2 py-1 bg-red-500/20 text-red-400 text-xs rounded">NEW</span>
           </div>
 
           {/* Feature 3 */}

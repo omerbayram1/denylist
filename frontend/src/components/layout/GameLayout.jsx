@@ -16,7 +16,10 @@ import {
   Menu,
   X,
   Globe,
-  Coins
+  Coins,
+  Diamond,
+  Shield,
+  ShoppingBag
 } from 'lucide-react';
 
 const GameLayout = ({ children }) => {
@@ -35,6 +38,9 @@ const GameLayout = ({ children }) => {
     { path: '/market', icon: Store, label: t('market') },
     { path: '/leaderboard', icon: Trophy, label: t('leaderboard') },
   ];
+
+  // Add admin link if user is admin
+  const isAdmin = user?.is_admin || user?.email === 'kordugumm42@gmail.com';
 
   const handleLogout = async () => {
     await logout();
@@ -64,9 +70,15 @@ const GameLayout = ({ children }) => {
             <span className="font-cinzel text-lg font-bold text-white">{t('appName')}</span>
           </div>
           
-          <div className="flex items-center gap-2 text-amber-500">
-            <Coins className="w-5 h-5" />
-            <span className="font-bold">{player?.gold || 0}</span>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1 text-amber-500">
+              <Coins className="w-4 h-4" />
+              <span className="font-bold text-sm">{player?.gold || 0}</span>
+            </div>
+            <div className="flex items-center gap-1 text-cyan-500">
+              <Diamond className="w-4 h-4" />
+              <span className="font-bold text-sm">{player?.diamonds || 0}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -119,10 +131,16 @@ const GameLayout = ({ children }) => {
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 text-amber-500">
-                <Coins className="w-4 h-4" />
-                <span className="font-bold">{player.gold}</span>
-                <span className="text-slate-500 text-sm">{t('gold')}</span>
+              
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-1 text-amber-500">
+                  <Coins className="w-4 h-4" />
+                  <span className="font-bold">{player.gold}</span>
+                </div>
+                <div className="flex items-center gap-1 text-cyan-500">
+                  <Diamond className="w-4 h-4" />
+                  <span className="font-bold">{player.diamonds}</span>
+                </div>
               </div>
             </div>
           )}
@@ -150,6 +168,25 @@ const GameLayout = ({ children }) => {
                 </Link>
               );
             })}
+            
+            {/* Admin Link */}
+            {isAdmin && (
+              <Link
+                to="/admin"
+                onClick={() => setSidebarOpen(false)}
+                className={`
+                  flex items-center gap-3 px-4 py-3 rounded-lg transition-all
+                  ${location.pathname === '/admin'
+                    ? 'bg-red-500/10 text-red-500 border border-red-500/30' 
+                    : 'text-red-400 hover:bg-red-500/10 hover:text-red-300'
+                  }
+                `}
+                data-testid="nav-admin"
+              >
+                <Shield className="w-5 h-5" />
+                <span className="font-medium">{t('admin')}</span>
+              </Link>
+            )}
           </nav>
 
           {/* Footer Actions */}

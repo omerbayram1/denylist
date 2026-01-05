@@ -6,6 +6,7 @@ import { Toaster } from "./components/ui/sonner";
 
 // Pages
 import LandingPage from "./pages/LandingPage";
+import LoginPage from "./pages/LoginPage";
 import AuthCallback from "./pages/AuthCallback";
 import Dashboard from "./pages/Dashboard";
 import ShipPage from "./pages/ShipPage";
@@ -14,6 +15,7 @@ import MapPage from "./pages/MapPage";
 import BattlePage from "./pages/BattlePage";
 import MarketPage from "./pages/MarketPage";
 import LeaderboardPage from "./pages/LeaderboardPage";
+import AdminPage from "./pages/AdminPage";
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -32,7 +34,31 @@ const ProtectedRoute = ({ children }) => {
   }
 
   if (!user) {
-    return <Navigate to="/" state={{ from: location }} replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return children;
+};
+
+// Admin Route Component
+const AdminRoute = ({ children }) => {
+  const { user, loading } = useGame();
+  const location = useLocation();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
+        <div className="w-16 h-16 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (!user.is_admin && user.email !== 'kordugumm42@gmail.com') {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return children;
@@ -51,6 +77,7 @@ function AppRouter() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/login" element={<LoginPage />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
       <Route
         path="/dashboard"
@@ -106,6 +133,14 @@ function AppRouter() {
           <ProtectedRoute>
             <LeaderboardPage />
           </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin"
+        element={
+          <AdminRoute>
+            <AdminPage />
+          </AdminRoute>
         }
       />
     </Routes>
