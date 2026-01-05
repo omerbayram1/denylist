@@ -8,86 +8,122 @@
 2. **Strategy Enthusiast**: Derin mekanikler ve uzun vadeli ilerleme arayan oyuncu  
 3. **History Buff**: Tarihi doğruluk ve Akdeniz tarihi ile ilgilenen oyuncu
 4. **Competitive Player**: PvP ve sıralama tabloları ile rekabet etmek isteyen oyuncu
+5. **Admin**: kordugumm42@gmail.com - Oyun yönetimi ve oyuncu desteği
 
 ## Core Requirements (Static)
 - Tarayıcı tabanlı HTML5 oyun
 - Responsive tasarım (mobil uyumlu)
 - Düşük sistem gereksinimleri
 - Türkçe ve İngilizce dil desteği
-- Kullanıcı kayıt ve giriş sistemi
+- E-posta/şifre ve Google OAuth ile kullanıcı kayıt ve giriş sistemi
+- Admin panel (kordugumm42@gmail.com için)
 
 ## What's Been Implemented ✅
 
 ### Phase 1 - MVP (Completed: January 2025)
 
+#### Authentication System
+- [x] E-posta/şifre ile kayıt ve giriş
+- [x] Google OAuth ile giriş (Emergent Auth)
+- [x] Session yönetimi
+- [x] Şifre hash'leme (bcrypt)
+
+#### Admin Panel (kordugumm42@gmail.com)
+- [x] Oyun istatistikleri görüntüleme
+- [x] Tüm oyuncuları listeleme
+- [x] Oyunculara altın, elmas, gemi hediye etme
+- [x] Oyuncu banlama/ban kaldırma
+- [x] Top oyuncular listesi
+
+#### Premium Currency - Elmas (Diamond) System
+- [x] Elmas para birimi eklendi
+- [x] Dashboard ve sidebar'da elmas gösterimi
+- [x] Anında tamir (5 elmas)
+- [x] Premium gemi satın alma
+- [x] Savaşlardan elmas drop şansı
+
+#### Ship System - 5 Gemi Tipi
+- [x] Kadırga (Galley) - Başlangıç gemisi
+- [x] Kalyon (Galleon) - 5000 altın / 50 elmas
+- [x] Fırkateyn (Frigate) - 10000 altın / 100 elmas
+- [x] Korsan Gemisi (Pirate Ship) - 200 elmas (Premium)
+- [x] Amiral Gemisi (Admiral Ship) - 500 elmas (Legendary)
+- [x] Gemi satın alma ve seçme
+- [x] Gemi geliştirme (gövde, yelken, top)
+- [x] Gemi tamir (altın+kereste veya anında elmas)
+
+#### Battle System
+- [x] Canvas tabanlı 2D savaş animasyonu
+- [x] Düşman seçme sistemi
+- [x] NPC savaşları (farklı düşman tipleri)
+- [x] PvP savaşları
+- [x] Boss düşmanlar (%10 spawn şansı)
+- [x] Savaş log sistemi
+- [x] Ganimet ve XP kazanma
+
 #### Backend (FastAPI + MongoDB)
 - [x] Emergent Google OAuth Authentication
+- [x] E-posta/şifre Authentication (bcrypt)
 - [x] User & Player models with full CRUD
-- [x] Ship management system (upgrade hull, sails, cannons, repair)
+- [x] Ship management system (upgrade, repair, buy, select)
 - [x] Crew management (hire, fire crew members with roles)
-- [x] Battle system (NPC battles with loot & XP)
-- [x] PvP battle system (attack other players)
-- [x] Market/trading system (buy/sell goods)
+- [x] Battle system (NPC & PvP)
+- [x] Market/trading system
 - [x] Dynamic map with 15 Mediterranean locations
-- [x] Alliance system (Ottoman, Spanish, Venetian, Independent)
-- [x] Leaderboard with sorting options
-- [x] Player movement on map with food consumption
+- [x] Alliance system
+- [x] Leaderboard
+- [x] Admin endpoints
 
 #### Frontend (React + Tailwind + Shadcn)
 - [x] Landing page with hero section and features
-- [x] Google OAuth login flow
-- [x] Dashboard with player stats overview
-- [x] Ship management page with upgrades
-- [x] Crew management with hire/fire functionality
-- [x] Interactive Mediterranean map with clickable locations
-- [x] Battle page (NPC and PvP modes)
-- [x] Market page for trading goods
-- [x] Leaderboard with multiple sorting options
+- [x] Login page (email/password + Google)
+- [x] Dashboard with player stats
+- [x] Ship management with purchase dialog
+- [x] Crew management
+- [x] Interactive Mediterranean map
+- [x] Battle page with canvas animation
+- [x] Market page for trading
+- [x] Leaderboard
+- [x] Admin panel
 - [x] Turkish/English language toggle
-- [x] Dark theme with gold accents (pirate aesthetic)
-- [x] Responsive mobile design
-
-#### Game Mechanics
-- [x] Ship stats: Hull, Sails, Cannons, Speed, Cargo
-- [x] Crew roles: Topçu, Dümenci, Tamirci, Savaşçı
-- [x] Resources: Gold, Food, Wood, Iron, Silk, Spice, Gems
-- [x] Level & XP progression system
-- [x] Reputation system
-- [x] Location types: Port, Island, Danger Zone
+- [x] Dark theme with gold accents
 
 ## Prioritized Backlog
 
 ### P0 (Critical - Not Yet Implemented)
+- [ ] E-posta doğrulama sistemi
+- [ ] Three.js ile tam 3D savaş
 - [ ] Weather system affecting ship movement
 - [ ] Real-time multiplayer PvP battles
-- [ ] Story mode / quests
-- [ ] Ship visual customization
 
 ### P1 (Important)  
+- [ ] Story mode / quests
 - [ ] Clan/Guild system
 - [ ] Seasonal events
 - [ ] Achievement system
-- [ ] Ship inventory expansion
-- [ ] Different ship types to purchase
+- [ ] Ship visual customization (skins)
 
 ### P2 (Nice to Have)
 - [ ] Sound effects and background music
-- [ ] Battle animations
 - [ ] Historical character encounters (Barbaros Hayreddin Paşa)
 - [ ] Trading routes optimization
 - [ ] Fleet management (multiple ships)
-- [ ] Monetization: Cosmetic items, Battle Pass
+- [ ] Battle Pass system
 
 ## Technical Stack
 - **Frontend**: React 19, Tailwind CSS, Shadcn/UI
-- **Backend**: FastAPI, Python 3.11
+- **Backend**: FastAPI, Python 3.11, bcrypt
 - **Database**: MongoDB
-- **Auth**: Emergent Google OAuth
+- **Auth**: E-posta/şifre + Emergent Google OAuth
 - **Hosting**: Emergent Platform
 
+## Admin Access
+- Email: kordugumm42@gmail.com
+- Features: Gift gold/diamonds/ships, ban/unban players, view stats
+
 ## Next Tasks
-1. Add weather effects to map
-2. Implement story/quest system
-3. Add sound effects
-4. Create different ship types
-5. Implement clan system
+1. Implement Three.js 3D battle system
+2. Add weather effects to map
+3. Implement story/quest system
+4. Add sound effects
+5. Create clan system
