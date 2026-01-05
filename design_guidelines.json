@@ -1,0 +1,133 @@
+{
+  "identity": {
+    "name": "Akdeniz Korsanları",
+    "persona": "The Ottoman Corsair",
+    "vibe": "Historical, Atmospheric, Strategic, Wealthy",
+    "archetype": "Jewel & Luxury (Deep Ocean & Gold) + Organic (Wood & Parchment)"
+  },
+  "typography": {
+    "font_family": {
+      "heading": "Cinzel, Playfair Display, serif",
+      "body": "Montserrat, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "scale": {
+      "h1": "text-5xl md:text-7xl font-black tracking-tighter uppercase",
+      "h2": "text-4xl md:text-5xl font-bold tracking-tight",
+      "h3": "text-2xl md:text-3xl font-semibold tracking-wide text-amber-500",
+      "body": "text-base md:text-lg leading-relaxed text-slate-300",
+      "caption": "text-xs uppercase tracking-[0.2em] text-slate-500"
+    }
+  },
+  "colors": {
+    "palette": {
+      "primary": {
+        "DEFAULT": "#0f172a",
+        "foreground": "#f8fafc"
+      },
+      "secondary": {
+        "DEFAULT": "#b45309",
+        "foreground": "#ffffff"
+      },
+      "accent": {
+        "DEFAULT": "#f59e0b",
+        "foreground": "#000000"
+      },
+      "background": "#020617",
+      "surface": "#1e293b",
+      "border": "#451a03"
+    },
+    "semantic": {
+      "gold": "#fbbf24",
+      "danger": "#ef4444",
+      "success": "#10b981",
+      "ocean": "#0c4a6e",
+      "parchment": "#fef3c7"
+    },
+    "gradients": {
+      "gold_rush": "bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-600",
+      "deep_sea": "bg-gradient-to-b from-slate-900 to-slate-950",
+      "royal_velvet": "bg-gradient-to-br from-indigo-950 via-slate-900 to-black"
+    }
+  },
+  "visual_enhancers": {
+    "borders": {
+      "gold_trim": "border border-amber-500/30 shadow-[0_0_15px_rgba(245,158,11,0.1)]",
+      "wood_frame": "border-4 border-amber-900/80 rounded-lg shadow-2xl"
+    },
+    "shadows": {
+      "glow": "shadow-[0_0_20px_rgba(245,158,11,0.15)]",
+      "deep": "shadow-[0_10px_40px_-10px_rgba(0,0,0,0.5)]"
+    },
+    "textures": {
+      "noise": "bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20",
+      "grid": "bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]"
+    }
+  },
+  "layout_strategy": {
+    "landing_page": {
+      "grid": "grid-cols-1 md:grid-cols-12 gap-8",
+      "hero": "col-span-full h-[90vh] flex items-center justify-center relative overflow-hidden",
+      "features": "col-span-4 p-8 bg-slate-900/50 backdrop-blur-md border border-amber-500/20 rounded-xl"
+    },
+    "dashboard": {
+      "grid": "grid-cols-12 gap-4 h-screen p-4 bg-slate-950",
+      "sidebar": "col-span-2 h-full bg-slate-900 border-r border-slate-800 hidden md:block",
+      "main": "col-span-12 md:col-span-8 h-full overflow-y-auto bg-slate-900/50 rounded-xl border border-slate-800",
+      "widgets": "col-span-12 md:col-span-2 h-full flex flex-col gap-4"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 px-8 rounded-sm shadow-[0_4px_0_rgb(146,64,14)] active:shadow-none active:translate-y-[4px] transition-all uppercase tracking-widest border border-amber-400/20",
+      "secondary": "bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-3 px-6 rounded-sm border border-slate-600 hover:border-slate-500 transition-all",
+      "ghost": "text-amber-500 hover:text-amber-400 hover:bg-amber-500/10 font-medium py-2 px-4 rounded-sm transition-colors"
+    },
+    "cards": {
+      "game_card": "bg-slate-900/80 backdrop-blur-sm border border-amber-500/20 p-6 rounded-xl hover:border-amber-500/50 transition-colors group relative overflow-hidden",
+      "stat_panel": "bg-slate-950 border border-slate-800 p-4 rounded-lg flex flex-col gap-2"
+    },
+    "inputs": {
+      "default": "bg-slate-950 border border-slate-800 focus:border-amber-500/50 text-slate-200 placeholder:text-slate-600 rounded-md h-12 px-4 transition-all outline-none ring-0 focus:ring-2 focus:ring-amber-500/20"
+    }
+  },
+  "image_urls": {
+    "hero_ship": {
+      "url": "https://images.unsplash.com/photo-1724880713703-469fec3eebf1?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "desc": "Sketch style pirate ship for hero background",
+      "category": "hero"
+    },
+    "ancient_map": {
+      "url": "https://images.unsplash.com/photo-1730317196374-5209e38e4e40?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "desc": "Ancient Mediterranean map texture",
+      "category": "background"
+    },
+    "captain_avatar": {
+      "url": "https://images.unsplash.com/photo-1696464760477-6b67fee714c0?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "desc": "Pirate captain character profile",
+      "category": "avatar"
+    },
+    "cannon_icon": {
+      "url": "https://images.unsplash.com/photo-1561468458-3194227650b7?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "desc": "Cannon icon for battle stats",
+      "category": "icon"
+    }
+  },
+  "instructions_to_main_agent": [
+    "1. THEME ENFORCEMENT: This is a PIRATE GAME. Do not make it look like a SaaS dashboard. Use dark backgrounds, gold borders, and serif fonts for headings.",
+    "2. LAYOUT: Use the 'Control Room' grid for the game dashboard. It must feel dense and data-rich but organized.",
+    "3. COMPONENTS: Customize Shadcn components to fit the theme. Remove default white backgrounds and replace with dark slate/navy. Add gold borders to active states.",
+    "4. IMAGERY: Use the provided image URLs for placeholders. Do not use generic placeholders.",
+    "5. MOTION: Add subtle hover effects to all interactive elements. Use 'framer-motion' for page transitions if possible.",
+    "6. LANGUAGE: Support both Turkish and English text. Ensure the UI can handle variable text lengths.",
+    "7. MAP: The map is central. Ensure the map view container is prominent in the dashboard."
+  ],
+  "universal_guidelines": [
+    "Avoid 'AI Slop' - no generic gradients or centered text blocks.",
+    "Use 2-3x more spacing than usual for a premium feel.",
+    "Dark mode is MANDATORY and PRIMARY.",
+    "All interactive elements must have a hover state.",
+    "Use 'sonner' for notifications.",
+    "Add 'data-testid' to all interactive elements."
+  ]
+}
