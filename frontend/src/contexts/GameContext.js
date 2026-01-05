@@ -21,10 +21,12 @@ export const GameProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [locations, setLocations] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
+  const [shipTypes, setShipTypes] = useState({});
+  const [enemies, setEnemies] = useState([]);
 
-  // Check auth on mount
   useEffect(() => {
     checkAuth();
+    fetchShipTypes();
   }, []);
 
   const checkAuth = async () => {
@@ -55,7 +57,46 @@ export const GameProvider = ({ children }) => {
     }
   };
 
-  const login = async (sessionId) => {
+  const fetchShipTypes = async () => {
+    try {
+      const response = await axios.get(`${API}/ships/types`);
+      setShipTypes(response.data);
+    } catch (error) {
+      console.error('Failed to fetch ship types:', error);
+    }
+  };
+
+  // Auth functions
+  const register = async (email, password, name) => {
+    try {
+      const response = await axios.post(`${API}/auth/register`, 
+        { email, password, name },
+        { withCredentials: true }
+      );
+      setUser(response.data.user);
+      await fetchPlayer();
+      return response.data;
+    } catch (error) {
+      throw error.response?.data?.detail || 'Registration failed';
+    }
+  };
+
+  const loginWithEmail = async (email, password) => {
+    try {
+      const response = await axios.post(`${API}/auth/login`, 
+        { email, password },
+        { withCredentials: true }
+      );
+      setUser(response.data.user);
+      setLanguage(response.data.user.language || 'tr');
+      await fetchPlayer();
+      return response.data;
+    } catch (error) {
+      throw error.response?.data?.detail || 'Login failed';
+    }
+  };
+
+  const loginWithGoogle = async (sessionId) => {
     try {
       const response = await axios.post(`${API}/auth/session`, 
         { session_id: sessionId },
@@ -118,6 +159,42 @@ export const GameProvider = ({ children }) => {
     }
   };
 
+  const instantRepair = async () => {
+    try {
+      const response = await axios.post(`${API}/ship/speed-repair`, {}, { withCredentials: true });
+      await fetchPlayer();
+      return response.data;
+    } catch (error) {
+      throw error.response?.data?.detail || 'Instant repair failed';
+    }
+  };
+
+  const buyShip = async (shipType, currency = 'gold') => {
+    try {
+      const response = await axios.post(`${API}/ship/buy`,
+        { ship_type: shipType, currency },
+        { withCredentials: true }
+      );
+      await fetchPlayer();
+      return response.data;
+    } catch (error) {
+      throw error.response?.data?.detail || 'Purchase failed';
+    }
+  };
+
+  const selectShip = async (shipType) => {
+    try {
+      const response = await axios.post(`${API}/ship/select`,
+        { ship_type: shipType },
+        { withCredentials: true }
+      );
+      await fetchPlayer();
+      return response.data;
+    } catch (error) {
+      throw error.response?.data?.detail || 'Selection failed';
+    }
+  };
+
   // Crew actions
   const hireCrew = async (role, name) => {
     try {
@@ -143,6 +220,17 @@ export const GameProvider = ({ children }) => {
   };
 
   // Battle actions
+  const fetchEnemies = async () => {
+    try {
+      const response = await axios.get(`${API}/battle/enemies`, { withCredentials: true });
+      setEnemies(response.data);
+      return response.data;
+    } catch (error) {
+      console.error('Failed to fetch enemies:', error);
+      return [];
+    }
+  };
+
   const battleNPC = async () => {
     try {
       const response = await axios.post(`${API}/battle/npc`, {}, { withCredentials: true });
@@ -176,16 +264,25 @@ export const GameProvider = ({ children }) => {
     }
   }, []);
 
-  const movePlayer = async (x, y) => {
+  const movePlayer = async (x, y, rotation = null) => {
     try {
       const response = await axios.post(`${API}/player/move`,
-        { x, y },
+        { x, y, rotation },
         { withCredentials: true }
       );
       await fetchPlayer();
       return response.data;
     } catch (error) {
       throw error.response?.data?.detail || 'Move failed';
+    }
+  };
+
+  const stopSailing = async () => {
+    try {
+      await axios.post(`${API}/player/stop-sailing`, {}, { withCredentials: true });
+      await fetchPlayer();
+    } catch (error) {
+      console.error('Failed to stop sailing:', error);
     }
   };
 
@@ -200,6 +297,17 @@ export const GameProvider = ({ children }) => {
       return response.data;
     } catch (error) {
       throw error.response?.data?.detail || 'Trade failed';
+    }
+  };
+
+  // Shop actions
+  const buyGoldWithDiamonds = async (amount) => {
+    try {
+      const response = await axios.post(`${API}/shop/buy-gold?amount=${amount}`, {}, { withCredentials: true });
+      await fetchPlayer();
+      return response.data;
+    } catch (error) {
+      throw error.response?.data?.detail || 'Purchase failed';
     }
   };
 
@@ -235,6 +343,58 @@ export const GameProvider = ({ children }) => {
     }
   };
 
+  // Admin functions
+  const getAdminStats = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/stats`, { withCredentials: true });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data?.detail || 'Failed to fetch admin stats';
+    }
+  };
+
+  const getAllPlayers = async (skip = 0, limit = 50) => {
+    try {
+      const response = await axios.get(`${API}/admin/players?skip=${skip}&limit=${limit}`, { withCredentials: true });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data?.detail || 'Failed to fetch players';
+    }
+  };
+
+  const adminGift = async (playerId, gold = 0, diamonds = 0, shipType = null) => {
+    try {
+      const response = await axios.post(`${API}/admin/gift`, 
+        { player_id: playerId, gold, diamonds, ship_type: shipType },
+        { withCredentials: true }
+      );
+      return response.data;
+    } catch (error) {
+      throw error.response?.data?.detail || 'Gift failed';
+    }
+  };
+
+  const adminBan = async (playerId, reason) => {
+    try {
+      const response = await axios.post(`${API}/admin/ban`, 
+        { player_id: playerId, reason },
+        { withCredentials: true }
+      );
+      return response.data;
+    } catch (error) {
+      throw error.response?.data?.detail || 'Ban failed';
+    }
+  };
+
+  const adminUnban = async (playerId) => {
+    try {
+      const response = await axios.post(`${API}/admin/unban/${playerId}`, {}, { withCredentials: true });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data?.detail || 'Unban failed';
+    }
+  };
+
   const value = {
     user,
     player,
@@ -242,25 +402,40 @@ export const GameProvider = ({ children }) => {
     loading,
     locations,
     leaderboard,
+    shipTypes,
+    enemies,
     setUser,
     setPlayer,
-    login,
+    register,
+    loginWithEmail,
+    loginWithGoogle,
     logout,
     checkAuth,
     fetchPlayer,
     updateLanguage,
     upgradeShip,
     repairShip,
+    instantRepair,
+    buyShip,
+    selectShip,
     hireCrew,
     fireCrew,
+    fetchEnemies,
     battleNPC,
     battlePvP,
     fetchLocations,
     movePlayer,
+    stopSailing,
     trade,
+    buyGoldWithDiamonds,
     fetchLeaderboard,
     fetchPvPTargets,
-    joinAlliance
+    joinAlliance,
+    getAdminStats,
+    getAllPlayers,
+    adminGift,
+    adminBan,
+    adminUnban
   };
 
   return (
