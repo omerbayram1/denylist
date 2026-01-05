@@ -7,7 +7,6 @@ import { Toaster } from "./components/ui/sonner";
 // Pages
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
-import AuthCallback from "./pages/AuthCallback";
 import Dashboard from "./pages/Dashboard";
 import ShipPage from "./pages/ShipPage";
 import CrewPage from "./pages/CrewPage";
