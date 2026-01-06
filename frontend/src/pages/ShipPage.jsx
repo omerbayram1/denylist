@@ -129,7 +129,7 @@ const ShipPage = () => {
             </div>
             <div>
               <h1 className="font-cinzel text-3xl font-bold text-white">{player.ship.name}</h1>
-              <p className="text-slate-400">{t(`shipTypes.${player.ship.ship_type}`) || player.ship.ship_type}</p>
+              <p className="text-slate-400">{t(`shipTypes.${player.ship.ship_type}`) || t(`shipTypes.kadirga`)}</p>
             </div>
           </div>
           
