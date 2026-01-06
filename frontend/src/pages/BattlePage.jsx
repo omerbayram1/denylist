@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useGame } from '../contexts/GameContext';
 import { useTranslation } from '../i18n/translations';
+import { useSoundEffects } from '../hooks/useSoundEffects';
 import GameLayout from '../components/layout/GameLayout';
 import { Button } from '../components/ui/button';
 import { toast } from 'sonner';
@@ -14,14 +15,18 @@ import {
   Zap,
   Users,
   Crosshair,
-  Wind,
-  Anchor,
-  RefreshCw
+  RefreshCw,
+  Volume2,
+  VolumeX,
+  Bot,
+  Diamond
 } from 'lucide-react';
 
 const BattlePage = () => {
   const { player, battleNPC, battlePvP, fetchPvPTargets, fetchEnemies, enemies, language } = useGame();
   const { t } = useTranslation(language);
+  const { playSound, playSounds, setMuted, playBattleSequence } = useSoundEffects();
+  
   const [battling, setBattling] = useState(false);
   const [battleResult, setBattleResult] = useState(null);
   const [pvpTargets, setPvpTargets] = useState([]);
@@ -29,7 +34,8 @@ const BattlePage = () => {
   const [battleMode, setBattleMode] = useState('npc');
   const [selectedEnemy, setSelectedEnemy] = useState(null);
   const [showBattle3D, setShowBattle3D] = useState(false);
-  const [battlePhase, setBattlePhase] = useState('idle'); // idle, preparing, fighting, result
+  const [battlePhase, setBattlePhase] = useState('idle');
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const canvasRef = useRef(null);
   const animationRef = useRef(null);
 
@@ -64,7 +70,14 @@ const BattlePage = () => {
     }
   };
 
-  // Simple 2D battle animation
+  const toggleSound = () => {
+    const newState = !soundEnabled;
+    setSoundEnabled(newState);
+    setMuted(!newState);
+    playSound('click');
+  };
+
+  // Enhanced battle animation with sounds
   const startBattleAnimation = useCallback((result) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -80,99 +93,132 @@ const BattlePage = () => {
     let frame = 0;
     let currentRound = 0;
     const battleLog = result.battle_log || [];
+    let cannonBalls = [];
+    let explosions = [];
 
     const animate = () => {
-      ctx.fillStyle = '#0c4a6e';
+      // Ocean background
+      const gradient = ctx.createLinearGradient(0, 0, 0, height);
+      gradient.addColorStop(0, '#0c4a6e');
+      gradient.addColorStop(1, '#082f49');
+      ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, width, height);
 
-      // Draw waves
+      // Animated waves
       ctx.beginPath();
       ctx.strokeStyle = '#1e40af';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < width; i += 20) {
-        ctx.moveTo(i, height - 50 + Math.sin((i + frame) * 0.05) * 10);
-        ctx.lineTo(i + 10, height - 50 + Math.sin((i + 10 + frame) * 0.05) * 10);
+      ctx.lineWidth = 3;
+      for (let i = 0; i < width; i += 15) {
+        const waveY = height - 60 + Math.sin((i + frame * 2) * 0.04) * 15;
+        if (i === 0) {
+          ctx.moveTo(i, waveY);
+        } else {
+          ctx.lineTo(i, waveY);
+        }
       }
       ctx.stroke();
 
-      // Draw player ship
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath();
-      ctx.moveTo(playerX, height - 100);
-      ctx.lineTo(playerX + 80, height - 80);
-      ctx.lineTo(playerX + 80, height - 60);
-      ctx.lineTo(playerX, height - 60);
-      ctx.closePath();
-      ctx.fill();
-
-      // Ship mast
-      ctx.fillStyle = '#92400e';
-      ctx.fillRect(playerX + 30, height - 150, 8, 90);
-      ctx.fillStyle = '#fef3c7';
-      ctx.beginPath();
-      ctx.moveTo(playerX + 34, height - 150);
-      ctx.lineTo(playerX + 70, height - 120);
-      ctx.lineTo(playerX + 34, height - 90);
-      ctx.closePath();
-      ctx.fill();
+      // Draw player ship (detailed)
+      drawShip(ctx, playerX, height - 100, '#f59e0b', '#92400e', true);
 
       // Draw enemy ship
-      ctx.fillStyle = '#dc2626';
-      ctx.beginPath();
-      ctx.moveTo(enemyX + 80, height - 100);
-      ctx.lineTo(enemyX, height - 80);
-      ctx.lineTo(enemyX, height - 60);
-      ctx.lineTo(enemyX + 80, height - 60);
-      ctx.closePath();
-      ctx.fill();
+      drawShip(ctx, enemyX, height - 100, '#dc2626', '#7f1d1d', false);
 
-      ctx.fillStyle = '#7f1d1d';
-      ctx.fillRect(enemyX + 35, height - 150, 8, 90);
-      ctx.fillStyle = '#1a1a1a';
-      ctx.beginPath();
-      ctx.moveTo(enemyX + 39, height - 150);
-      ctx.lineTo(enemyX + 5, height - 120);
-      ctx.lineTo(enemyX + 39, height - 90);
-      ctx.closePath();
-      ctx.fill();
+      // Draw cannon balls
+      cannonBalls = cannonBalls.filter(ball => {
+        ball.x += ball.dx;
+        ball.y += ball.dy;
+        ball.dy += 0.2; // gravity
+        
+        ctx.fillStyle = '#1a1a1a';
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Check if hit
+        if (ball.target === 'enemy' && ball.x > enemyX) {
+          explosions.push({ x: ball.x, y: ball.y, size: 0 });
+          return false;
+        }
+        if (ball.target === 'player' && ball.x < playerX + 80) {
+          explosions.push({ x: ball.x, y: ball.y, size: 0 });
+          return false;
+        }
+        
+        return ball.y < height;
+      });
+
+      // Draw explosions
+      explosions = explosions.filter(exp => {
+        exp.size += 3;
+        ctx.fillStyle = `rgba(255, ${150 - exp.size * 2}, 0, ${1 - exp.size / 40})`;
+        ctx.beginPath();
+        ctx.arc(exp.x, exp.y, exp.size, 0, Math.PI * 2);
+        ctx.fill();
+        return exp.size < 40;
+      });
 
       // Health bars
       ctx.fillStyle = '#1e293b';
-      ctx.fillRect(20, 20, 200, 20);
-      ctx.fillRect(width - 220, 20, 200, 20);
+      ctx.fillRect(20, 20, 200, 25);
+      ctx.fillRect(width - 220, 20, 200, 25);
 
       const playerHealthPercent = Math.max(0, playerHealth / player.ship.max_hull);
       const enemyHealthPercent = Math.max(0, enemyHealth / (result.enemy?.max_hull || 100));
 
       ctx.fillStyle = playerHealthPercent > 0.5 ? '#22c55e' : playerHealthPercent > 0.25 ? '#eab308' : '#ef4444';
-      ctx.fillRect(20, 20, 200 * playerHealthPercent, 20);
+      ctx.fillRect(22, 22, 196 * playerHealthPercent, 21);
 
       ctx.fillStyle = enemyHealthPercent > 0.5 ? '#22c55e' : enemyHealthPercent > 0.25 ? '#eab308' : '#ef4444';
-      ctx.fillRect(width - 220, 20, 200 * enemyHealthPercent, 20);
+      ctx.fillRect(width - 218, 22, 196 * enemyHealthPercent, 21);
 
       // Labels
       ctx.fillStyle = '#ffffff';
-      ctx.font = '14px Montserrat';
-      ctx.fillText(player.name, 20, 55);
-      ctx.fillText(result.enemy?.name || 'Enemy', width - 220, 55);
+      ctx.font = 'bold 14px Montserrat, sans-serif';
+      ctx.fillText(player.name, 20, 62);
+      ctx.fillText(result.enemy?.name || 'Enemy', width - 220, 62);
 
-      // Cannon fire animation
-      if (frame % 60 < 30 && currentRound < battleLog.length) {
-        const log = battleLog[Math.floor(currentRound)];
+      // Round indicator
+      if (currentRound > 0) {
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.fillRect(width/2 - 50, 10, 100, 30);
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 16px Cinzel, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${t('round')} ${currentRound}`, width/2, 32);
+        ctx.textAlign = 'left';
+      }
+
+      // Fire cannons at intervals
+      if (frame % 60 === 30 && currentRound < battleLog.length) {
+        const log = battleLog[currentRound];
         if (log) {
-          ctx.fillStyle = '#fbbf24';
-          ctx.beginPath();
           if (log.attacker === 'player') {
-            ctx.arc(playerX + 80 + (frame % 30) * 10, height - 80, 5, 0, Math.PI * 2);
+            // Fire from player
+            cannonBalls.push({
+              x: playerX + 80,
+              y: height - 85,
+              dx: 15,
+              dy: -5,
+              target: 'enemy'
+            });
+            if (soundEnabled) playSound('cannon_fire');
           } else {
-            ctx.arc(enemyX - (frame % 30) * 10, height - 80, 5, 0, Math.PI * 2);
+            // Fire from enemy
+            cannonBalls.push({
+              x: enemyX,
+              y: height - 85,
+              dx: -15,
+              dy: -5,
+              target: 'player'
+            });
+            if (soundEnabled) playSound('cannon_hit');
           }
-          ctx.fill();
         }
       }
 
       // Update health based on battle log
-      if (frame % 60 === 0 && currentRound < battleLog.length) {
+      if (frame % 60 === 50 && currentRound < battleLog.length) {
         const log = battleLog[currentRound];
         if (log) {
           if (log.attacker === 'player') {
@@ -186,49 +232,120 @@ const BattlePage = () => {
 
       frame++;
 
-      if (currentRound <= battleLog.length && (playerHealth > 0 && enemyHealth > 0)) {
+      if (currentRound <= battleLog.length && playerHealth > 0 && enemyHealth > 0) {
         animationRef.current = requestAnimationFrame(animate);
       } else {
-        // Show result
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-        ctx.fillRect(0, 0, width, height);
+        // Final explosion for loser
+        if (enemyHealth <= 0) {
+          for (let i = 0; i < 5; i++) {
+            explosions.push({ 
+              x: enemyX + 40 + Math.random() * 40 - 20, 
+              y: height - 80 + Math.random() * 40 - 20, 
+              size: 0 
+            });
+          }
+          if (soundEnabled) playSound('explosion');
+        }
+        
+        // Show result after a delay
+        setTimeout(() => {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+          ctx.fillRect(0, 0, width, height);
 
-        ctx.fillStyle = result.victory ? '#22c55e' : '#ef4444';
-        ctx.font = 'bold 48px Cinzel';
-        ctx.textAlign = 'center';
-        ctx.fillText(result.victory ? (language === 'tr' ? 'ZAFER!' : 'VICTORY!') : (language === 'tr' ? 'YENİLGİ!' : 'DEFEAT!'), width / 2, height / 2);
-
-        setBattlePhase('result');
+          ctx.fillStyle = result.victory ? '#22c55e' : '#ef4444';
+          ctx.font = 'bold 56px Cinzel, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(result.victory ? (language === 'tr' ? 'ZAFER!' : 'VICTORY!') : (language === 'tr' ? 'YENİLGİ!' : 'DEFEAT!'), width / 2, height / 2 - 20);
+          
+          // Show loot
+          if (result.victory && result.loot) {
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = '24px Montserrat, sans-serif';
+            const lootText = Object.entries(result.loot).map(([k, v]) => `+${v} ${k}`).join('  ');
+            ctx.fillText(lootText, width / 2, height / 2 + 30);
+          }
+          
+          ctx.textAlign = 'left';
+          setBattlePhase('result');
+          
+          if (soundEnabled) {
+            playSound(result.victory ? 'victory' : 'defeat');
+          }
+        }, 1000);
       }
     };
 
-    animate();
-  }, [player, language]);
+    // Helper function to draw ship
+    const drawShip = (ctx, x, y, mainColor, darkColor, facingRight) => {
+      // Hull
+      ctx.fillStyle = mainColor;
+      ctx.beginPath();
+      if (facingRight) {
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 90, y - 10);
+        ctx.lineTo(x + 90, y + 20);
+        ctx.lineTo(x, y + 20);
+      } else {
+        ctx.moveTo(x + 90, y);
+        ctx.lineTo(x, y - 10);
+        ctx.lineTo(x, y + 20);
+        ctx.lineTo(x + 90, y + 20);
+      }
+      ctx.closePath();
+      ctx.fill();
 
-  const handleNPCBattle = async (enemy = null) => {
+      // Deck
+      ctx.fillStyle = darkColor;
+      ctx.fillRect(x + 10, y - 5, 70, 10);
+
+      // Mast
+      ctx.fillStyle = darkColor;
+      ctx.fillRect(x + 40, y - 70, 8, 70);
+
+      // Sail
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      if (facingRight) {
+        ctx.moveTo(x + 44, y - 65);
+        ctx.lineTo(x + 85, y - 40);
+        ctx.lineTo(x + 44, y - 15);
+      } else {
+        ctx.moveTo(x + 44, y - 65);
+        ctx.lineTo(x + 5, y - 40);
+        ctx.lineTo(x + 44, y - 15);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      // Flag
+      ctx.fillStyle = facingRight ? '#22c55e' : '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(x + 44, y - 70);
+      ctx.lineTo(facingRight ? x + 65 : x + 23, y - 65);
+      ctx.lineTo(x + 44, y - 60);
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    animate();
+  }, [player, language, soundEnabled, playSound, t]);
+
+  const handleNPCBattle = async () => {
     setBattling(true);
     setBattleResult(null);
     setShowBattle3D(true);
     setBattlePhase('fighting');
+    
+    if (soundEnabled) playSound('pirate_arr');
 
     try {
       const result = await battleNPC();
       setBattleResult({ ...result, type: 'npc' });
 
-      // Start animation
       setTimeout(() => {
         startBattleAnimation(result);
       }, 500);
 
-      if (result.victory) {
-        setTimeout(() => {
-          toast.success(language === 'tr' ? 'Zafer! Ganimet toplandı!' : 'Victory! Loot collected!');
-        }, 3000);
-      } else {
-        setTimeout(() => {
-          toast.error(language === 'tr' ? 'Yenildin!' : 'You were defeated!');
-        }, 3000);
-      }
     } catch (error) {
       toast.error(error);
       setShowBattle3D(false);
@@ -238,18 +355,22 @@ const BattlePage = () => {
     }
   };
 
-  const handlePvPBattle = async (targetId) => {
+  const handlePvPBattle = async (targetId, targetName, isBot) => {
     setBattling(true);
     setBattleResult(null);
+    
+    if (soundEnabled) playSound('cannon_fire');
 
     try {
       const result = await battlePvP(targetId);
-      setBattleResult({ ...result, type: 'pvp' });
+      setBattleResult({ ...result, type: 'pvp', is_bot: isBot });
 
       if (result.victory) {
-        toast.success(language === 'tr' ? 'PvP Zaferi!' : 'PvP Victory!');
+        toast.success(language === 'tr' ? `${targetName}'ı yendin!` : `You defeated ${targetName}!`);
+        if (soundEnabled) playSound('victory');
       } else {
-        toast.error(language === 'tr' ? 'PvP Yenilgisi!' : 'PvP Defeat!');
+        toast.error(language === 'tr' ? `${targetName} seni yendi!` : `${targetName} defeated you!`);
+        if (soundEnabled) playSound('defeat');
       }
 
       loadPvPTargets();
@@ -266,6 +387,7 @@ const BattlePage = () => {
     }
     setShowBattle3D(false);
     setBattlePhase('idle');
+    setBattleResult(null);
   };
 
   if (!player) {
@@ -306,7 +428,7 @@ const BattlePage = () => {
                   
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div className="stat-panel">
-                      <span className="text-sm text-slate-500">{language === 'tr' ? 'Turlar' : 'Rounds'}</span>
+                      <span className="text-sm text-slate-500">{t('round')}</span>
                       <span className="text-xl font-bold text-white">{battleResult.rounds}</span>
                     </div>
                     <div className="stat-panel">
@@ -318,12 +440,12 @@ const BattlePage = () => {
                       <span className="text-xl font-bold text-emerald-500">{battleResult.enemy_damage_taken}</span>
                     </div>
                     <div className="stat-panel">
-                      <span className="text-sm text-slate-500">{language === 'tr' ? 'XP' : 'XP'}</span>
+                      <span className="text-sm text-slate-500">XP</span>
                       <span className="text-xl font-bold text-purple-500">+{battleResult.experience}</span>
                     </div>
                   </div>
                   
-                  {battleResult.victory && Object.keys(battleResult.loot || {}).length > 0 && (
+                  {battleResult.victory && battleResult.loot && Object.keys(battleResult.loot).length > 0 && (
                     <div className="mt-4 pt-4 border-t border-slate-800">
                       <h4 className="text-amber-500 font-semibold mb-2 flex items-center gap-2">
                         <Coins className="w-4 h-4" />
@@ -331,12 +453,22 @@ const BattlePage = () => {
                       </h4>
                       <div className="flex flex-wrap gap-2">
                         {Object.entries(battleResult.loot).map(([item, amount]) => (
-                          <span key={item} className="px-3 py-1 bg-slate-800 rounded-lg text-sm">
+                          <span key={item} className="px-3 py-1 bg-slate-800 rounded-lg text-sm flex items-center gap-2">
+                            {item === 'diamonds' && <Diamond className="w-4 h-4 text-cyan-500" />}
                             <span className="text-slate-400">{item === 'gold' ? t('gold') : item === 'diamonds' ? t('diamonds') : t(`items.${item}`)}</span>
-                            <span className="text-amber-500 ml-2">+{amount}</span>
+                            <span className="text-amber-500 font-bold">+{amount}</span>
                           </span>
                         ))}
                       </div>
+                    </div>
+                  )}
+                  
+                  {battleResult.level_up && (
+                    <div className="mt-4 p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg text-center">
+                      <Zap className="w-8 h-8 text-amber-500 mx-auto mb-2" />
+                      <p className="text-amber-500 font-bold">
+                        {language === 'tr' ? `Seviye atladın! Yeni seviye: ${battleResult.new_level}` : `Level up! New level: ${battleResult.new_level}`}
+                      </p>
                     </div>
                   )}
                 </div>
@@ -358,6 +490,15 @@ const BattlePage = () => {
               </p>
             </div>
           </div>
+          
+          {/* Sound Toggle */}
+          <Button
+            onClick={toggleSound}
+            className={`${soundEnabled ? 'bg-emerald-600' : 'bg-slate-700'} text-white`}
+            data-testid="sound-toggle"
+          >
+            {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+          </Button>
         </div>
 
         {/* Ship Status Warning */}
@@ -370,9 +511,7 @@ const BattlePage = () => {
                   {language === 'tr' ? 'Gemi Hasar Görmüş!' : 'Ship Damaged!'}
                 </h3>
                 <p className="text-sm text-red-300">
-                  {language === 'tr' 
-                    ? 'Savaşmadan önce geminizi tamir etmelisiniz.' 
-                    : 'You must repair your ship before battling.'}
+                  {language === 'tr' ? 'Savaşmadan önce geminizi tamir etmelisiniz.' : 'You must repair your ship before battling.'}
                 </p>
               </div>
             </div>
@@ -399,7 +538,7 @@ const BattlePage = () => {
             />
           </div>
           
-          <div className="grid grid-cols-3 gap-4 mt-6">
+          <div className="grid grid-cols-4 gap-4 mt-6">
             <div className="text-center">
               <p className="text-2xl font-bold text-white">{player.ship.cannons}</p>
               <p className="text-xs text-slate-500 uppercase">{t('cannons')}</p>
@@ -407,6 +546,10 @@ const BattlePage = () => {
             <div className="text-center">
               <p className="text-2xl font-bold text-white">{player.ship.cannon_damage}</p>
               <p className="text-xs text-slate-500 uppercase">{language === 'tr' ? 'Hasar' : 'Damage'}</p>
+            </div>
+            <div className="text-center">
+              <p className="text-2xl font-bold text-white">{player.ship.armor || 5}</p>
+              <p className="text-xs text-slate-500 uppercase">{language === 'tr' ? 'Zırh' : 'Armor'}</p>
             </div>
             <div className="text-center">
               <p className="text-2xl font-bold text-white">
@@ -437,7 +580,7 @@ const BattlePage = () => {
           </Button>
         </div>
 
-        {/* NPC Battle - Enemy Selection */}
+        {/* NPC Battle */}
         {battleMode === 'npc' && (
           <div data-testid="npc-battle-section">
             <div className="flex items-center justify-between mb-4">
@@ -493,7 +636,7 @@ const BattlePage = () => {
                       )}
                     </div>
                     
-                    <div className="grid grid-cols-3 gap-2 text-center text-sm">
+                    <div className="grid grid-cols-4 gap-2 text-center text-sm">
                       <div>
                         <p className="text-slate-500">{t('hull')}</p>
                         <p className="text-white font-medium">{enemy.hull}</p>
@@ -501,6 +644,10 @@ const BattlePage = () => {
                       <div>
                         <p className="text-slate-500">{t('cannons')}</p>
                         <p className="text-white font-medium">{enemy.cannons}</p>
+                      </div>
+                      <div>
+                        <p className="text-slate-500">{language === 'tr' ? 'Zırh' : 'Armor'}</p>
+                        <p className="text-white font-medium">{enemy.armor}</p>
                       </div>
                       <div>
                         <p className="text-slate-500">{language === 'tr' ? 'Ödül' : 'Reward'}</p>
@@ -512,10 +659,9 @@ const BattlePage = () => {
               </div>
             )}
 
-            {/* Attack Button */}
             <div className="mt-6 text-center">
               <Button
-                onClick={() => handleNPCBattle(selectedEnemy)}
+                onClick={handleNPCBattle}
                 disabled={battling || isShipDestroyed}
                 className="btn-pirate text-xl px-12 py-6"
                 data-testid="attack-npc-btn"
@@ -539,9 +685,14 @@ const BattlePage = () => {
         {/* PvP Battle */}
         {battleMode === 'pvp' && (
           <div data-testid="pvp-battle-section">
-            <h2 className="font-cinzel text-xl font-semibold text-white mb-4">
-              {t('selectTarget')}
-            </h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-cinzel text-xl font-semibold text-white">
+                {t('selectTarget')}
+              </h2>
+              <Button onClick={loadPvPTargets} className="btn-secondary" disabled={loadingTargets}>
+                <RefreshCw className={`w-4 h-4 mr-2 ${loadingTargets ? 'animate-spin' : ''}`} />
+              </Button>
+            </div>
             
             {loadingTargets ? (
               <div className="card-game text-center py-8">
@@ -551,9 +702,7 @@ const BattlePage = () => {
               <div className="card-game text-center py-12">
                 <Users className="w-16 h-16 text-slate-600 mx-auto mb-4" />
                 <p className="text-slate-400">
-                  {language === 'tr' 
-                    ? 'Şu anda saldırılabilecek oyuncu yok' 
-                    : 'No players available to attack right now'}
+                  {language === 'tr' ? 'Şu anda saldırılabilecek oyuncu yok' : 'No players available to attack right now'}
                 </p>
               </div>
             ) : (
@@ -561,17 +710,33 @@ const BattlePage = () => {
                 {pvpTargets.map((target) => (
                   <div 
                     key={target.player_id} 
-                    className="card-game flex items-center justify-between"
+                    className={`card-game flex items-center justify-between ${target.is_bot ? 'border-purple-500/30' : ''}`}
                     data-testid={`pvp-target-${target.player_id}`}
                   >
                     <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center">
-                        <span className="font-cinzel text-xl font-bold text-amber-500">
-                          {target.name?.[0]?.toUpperCase() || '?'}
-                        </span>
+                      <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${target.is_bot ? 'bg-purple-500/20' : 'bg-slate-800'}`}>
+                        {target.is_bot ? (
+                          <Bot className="w-6 h-6 text-purple-500" />
+                        ) : (
+                          <span className="font-cinzel text-xl font-bold text-amber-500">
+                            {target.name?.[0]?.toUpperCase() || '?'}
+                          </span>
+                        )}
                       </div>
                       <div>
-                        <h3 className="font-semibold text-white">{target.name}</h3>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-semibold text-white">{target.name}</h3>
+                          {target.is_bot && (
+                            <span className={`text-xs px-2 py-0.5 rounded ${
+                              target.bot_difficulty === 'legendary' ? 'bg-amber-500/20 text-amber-400' :
+                              target.bot_difficulty === 'hard' ? 'bg-red-500/20 text-red-400' :
+                              target.bot_difficulty === 'normal' ? 'bg-blue-500/20 text-blue-400' :
+                              'bg-green-500/20 text-green-400'
+                            }`}>
+                              {target.bot_difficulty?.toUpperCase() || 'BOT'}
+                            </span>
+                          )}
+                        </div>
                         <p className="text-sm text-slate-500">
                           {t('level')} {target.level} • {target.alliance ? t(`alliances.${target.alliance}`) : t('alliances.independent')}
                         </p>
@@ -584,7 +749,7 @@ const BattlePage = () => {
                         <p className="font-bold text-purple-500">{target.reputation}</p>
                       </div>
                       <Button
-                        onClick={() => handlePvPBattle(target.player_id)}
+                        onClick={() => handlePvPBattle(target.player_id, target.name, target.is_bot)}
                         disabled={battling || isShipDestroyed}
                         className="btn-pirate"
                         data-testid={`attack-player-${target.player_id}`}
@@ -599,7 +764,7 @@ const BattlePage = () => {
           </div>
         )}
 
-        {/* Battle Result (non-3D) */}
+        {/* Non-modal Battle Result */}
         {battleResult && !showBattle3D && (
           <div className={`card-game ${battleResult.victory ? 'border-emerald-500/50' : 'border-red-500/50'}`} data-testid="battle-result">
             <div className="text-center mb-6">
